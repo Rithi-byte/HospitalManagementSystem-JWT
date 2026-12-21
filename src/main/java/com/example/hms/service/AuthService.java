@@ -1,5 +1,6 @@
 package com.example.hms.service;
 
+import com.example.hms.config.JwtService;
 import com.example.hms.dto.AuthRequest;
 import com.example.hms.dto.AuthResponse;
 import com.example.hms.entity.Role;
@@ -10,24 +11,18 @@ import com.example.hms.exception.InvalidCredentialsException;
 import com.example.hms.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/*
-Create Service Layer
-- create AuthService
-- create PatientService
-*/
+// Register, login and password checks
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
-
-    // Encodes passwords with BCrypt
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     // Saves a new user with an encoded password
     public AuthResponse registerUser(AuthRequest request) {
@@ -49,11 +44,12 @@ public class AuthService {
         return new AuthResponse(null, "User registered successfully", null);
     }
 
-    // Checks the email and password
+    // Checks the email and password, then returns a JWT token
     public AuthResponse loginUser(AuthRequest request) {
         User user = authenticate(request.getEmail(), request.getPassword());
+        String token = jwtService.generateToken(user.getEmail());
         log.info("User logged in: {}", user.getEmail());
-        return new AuthResponse(null, "Login successful", user.getEmail());
+        return new AuthResponse(token, "Login successful", user.getEmail());
     }
 
     // Returns the user if the email and password are correct
